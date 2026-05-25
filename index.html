@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech AI Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght=300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+        
+        /* دیمەنێ مێزا بازنەیی یا گشتی */
+        .table-scene {
+            position: relative;
+            width: 100%;
+            height: 480px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* مێزەکا تەواو ڕاستەقینە بێ نڤیسین بۆ هەمی خوارنان */
+        .food-round-table {
+            position: relative;
+            width: 440px;
+            height: 440px;
+            background: radial-gradient(circle, #fef3c7 0%, #fde68a 60%, #d97706 100%);
+            border-radius: 50%;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.18), inset 0 0 40px rgba(180, 83, 9, 0.3);
+            border: 8px solid #b45309;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* خولگەیەکا نەبینراو تەنێ بۆ ڕێکخستنا خوارنێن دەوروبەر */
+        .table-orbit {
+            position: absolute;
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* پارچەیێن دکەڤنە سەر بازنەیا دەرەکی */
+        .orbit-slot {
+            position: absolute;
+            width: 76px;
+            height: 76px;
+            left: 50%;
+            top: 50%;
+            margin-left: -38px;
+            margin-top: -38px;
+            cursor: pointer;
+        }
+
+        .orbit-card-content {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s ease;
+        }
+
+        /* خوارنا گەورە ل ناڤەڕاستا مێزێ تەنێ وێنەیە */
+        .center-food-display {
+            position: absolute;
+            z-index: 30;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .center-food-image {
+            animation: fadeInCenter 0.4s ease-out;
+        }
+
+        @keyframes fadeInCenter {
+            from { transform: scale(0.85); opacity: 0.7; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 overflow-x-hidden">
+
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <h1 id="site-title" class="text-2xl font-bold text-gray-900">Tech AI Menu</h1>
+            
+            <div class="flex items-center space-x-2 space-x-reverse">
+                <button onclick="toggleCartModal()" class="relative flex items-center justify-center bg-gray-100 hover:bg-gray-200 p-2.5 rounded-full transition shadow text-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
+                    </svg>
+                    <span id="cart-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+                </button>
+                <button onclick="toggleLanguage()" class="bg-gray-100 hover:bg-gray-200 p-2.5 rounded-full shadow text-sm font-bold">EN/KU</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Cart Modal -->
+    <div id="cart-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="toggleCartModal()" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+        <div class="absolute top-0 bottom-0 left-0 right-0 md:left-auto md:right-0 w-full md:w-96 bg-white shadow-2xl flex flex-col p-6">
+            <div class="flex justify-between items-center border-b pb-4 mb-4">
+                <h2 id="modal-cart-title" class="text-xl font-bold text-gray-900">سەلکا کڕینێ</h2>
+                <button onclick="toggleCartModal()" class="text-gray-500 hover:text-gray-800 p-1 bg-gray-100 rounded-full">✕</button>
+            </div>
+            <div id="cart-items-container" class="flex-grow overflow-y-auto space-y-4"></div>
+            <div class="border-t pt-4 mt-4">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="font-bold text-gray-700">کۆما گشتی:</span>
+                    <span id="cart-total-price" class="text-xl font-bold text-gray-900">0 د.ع</span>
+                </div>
+                <button onclick="openCheckoutModal()" class="w-full py-3 rounded-xl bg-gray-950 text-white font-bold">پەسندکرنا کڕینێ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeCheckoutModal()" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 relative z-10">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">تەمامکرنا داواکاریێ</h3>
+            <form onsubmit="submitOrder(event)" class="space-y-4">
+                <input type="text" id="cust-name" required class="w-full px-4 py-2.5 rounded-xl border" placeholder="ناڤێ تە">
+                <input type="text" id="cust-address" required class="w-full px-4 py-2.5 rounded-xl border" placeholder="ناڤ و نیشان">
+                <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 text-white font-bold">ڕەوانەکرنا داواکاریێ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        
+        <!-- پشکێن سەرەکی -->
+        <div id="main-category-container" class="flex flex-wrap justify-center gap-3 mb-6"></div>
+
+        <!-- بەشێن وێنەیی یێن بچویک -->
+        <div id="sub-category-wrapper" class="hidden mb-6 bg-gray-100 p-4 rounded-2xl border border-gray-200">
+            <div id="sub-category-container" class="flex flex-wrap justify-center gap-4"></div>
+        </div>
+
+        <!-- Loader -->
+        <div id="loader" class="text-center py-12">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-700 mx-auto"></div>
+        </div>
+
+        <!-- مێزا سەرەکی یا داینامیکی بۆ هەمی جۆرێن خوارنان -->
+        <div id="special-table-section" class="hidden my-6 py-6 bg-amber-50/20 rounded-3xl border border-amber-200/30 text-center">
+            
+            <div class="table-scene">
+                <!-- مێزا بازنەیی یا دارینی یا پاقژ -->
+                <div id="food-round-table" class="food-round-table">
+                    
+                    <!-- خوارنا مەزن ل سەنتەری (تەنێ وێنەیە) -->
+                    <div id="center-food-target" class="center-food-display"></div>
+                    
+                    <!-- بازنەیا دەوروبەر تەنێ وێنەیێن خوارنێن بچووکن -->
+                    <div id="table-orbit" class="table-orbit"></div>
+                    
+                </div>
+            </div>
+            
+            <!-- کارتێ زانیاریان و کۆنترۆڵێ ل دەرڤەی مێزێ بۆ پاراستنا ڕاستەقینەییا مێزێ -->
+            <div class="max-w-sm mx-auto mt-6 bg-white rounded-2xl shadow-lg border p-4 flex flex-col items-center">
+                <div id="food-info-panel" class="w-full text-center mb-3">
+                    <!-- ناڤ و نرخ ل لێرە بە داینامیکی دێنە نیشاندان -->
+                </div>
+                
+                <div class="flex items-center justify-between w-full gap-4">
+                    <button onclick="rotateOrbit(1)" class="bg-amber-600 hover:bg-amber-700 text-white p-3 rounded-xl font-bold shadow transition active:scale-95 text-sm">◀ چەپ</button>
+                    <button id="add-to-cart-center-btn" class="flex-grow bg-gray-950 hover:bg-gray-900 text-white py-3 rounded-xl font-bold shadow transition text-sm">زێدەکرن بۆ سەلکێ 🛒</button>
+                    <button onclick="rotateOrbit(-1)" class="bg-amber-600 hover:bg-amber-700 text-white p-3 rounded-xl font-bold shadow transition active:scale-95 text-sm">ڕاست ▶</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-950 text-gray-400 text-center py-6 mt-12 text-sm">
+        <p>&copy; 2026 Tech AI Menu. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR3aCMF_rJ_j8_1SqUIn4WyCDvjCMmfakANhuDVnck-DxMyKq8cpj9HF8-Q7JXPbJbCKDFJB8oie-r5/pub?output=csv';
+        
+        let allItems = [];
+        let cart = []; 
+        let currentLang = 'ku'; 
+        let activeMainFilter = '';
+        let activeSubFilter = '';
+        
+        let currentTableItems = []; // لیستەی ئەو خوارنانەی ئێستا لەسەر مێزن
+        let activeFoodIndex = 0; 
+        let orbitRotationAngle = 0;
+
+        async function fetchMenuData() {
+            try {
+                const response = await fetch(csvUrl);
+                const data = await response.text();
+                const rows = data.split('\n').slice(1);
+                
+                allItems = rows.map((row, index) => {
+                    const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/); 
+                    if(cols.length >= 11) {
+                        return {
+                            id: index, 
+                            Main_KU: cols[0]?.trim(), Main_AR: cols[1]?.trim(), Main_EN: cols[2]?.trim(),
+                            Sub_KU: cols[3]?.trim(),  Sub_AR: cols[4]?.trim(),  Sub_EN: cols[5]?.trim(),
+                            Item_KU: cols[6]?.trim(), Item_AR: cols[7]?.trim(), Item_EN: cols[8]?.trim(),
+                            Price: parseFloat(cols[9]?.trim()) || 0,
+                            Image: cols[10]?.trim()?.replace(/\r$/, '')
+                        };
+                    }
+                    return null;
+                }).filter(item => item !== null && item.Item_KU !== "");
+
+                document.getElementById('loader').classList.add('hidden');
+                
+                // هەڵبژاردنی یەکەم بەش بە داینامیکی لە سەرەتادا
+                if(allItems.length > 0) {
+                    activeMainFilter = allItems[0].Main_KU;
+                }
+                
+                buildMainCategoriesUI();
+                renderUI();
+            } catch (error) {
+                document.getElementById('loader').innerHTML = `<p class='text-red-500'>کێشەیەک هەیە!</p>`;
+            }
+        }
+
+        function buildMainCategoriesUI() {
+            const container = document.getElementById('main-category-container');
+            container.innerHTML = '';
+            const uniqueMains = [];
+            allItems.forEach(item => {
+                if(item.Main_KU && !uniqueMains.some(m => m.ku === item.Main_KU)) {
+                    uniqueMains.push({ ku: item.Main_KU, ar: item.Main_AR, en: item.Main_EN });
+                }
+            });
+
+            uniqueMains.forEach(main => {
+                const btn = document.createElement('button');
+                btn.className = "px-6 py-2.5 rounded-full font-bold transition shadow text-sm";
+                btn.innerText = currentLang === 'ku' ? main.ku : main.en;
+                if (activeMainFilter === main.ku) {
+                    btn.style.backgroundColor = '#006666'; btn.style.color = '#FFFFFF';
+                } else {
+                    btn.className += " bg-white text-gray-700 border hover:bg-gray-100";
+                }
+                btn.onclick = () => filterMain(main.ku);
+                container.appendChild(btn);
+            });
+        }
+
+        function filterMain(mainKuValue) {
+            activeMainFilter = mainKuValue; 
+            activeSubFilter = 'all';
+            buildMainCategoriesUI(); 
+            renderUI();
+        }
+
+        function renderUI() { 
+            renderSubCategories(); 
+            renderDynamicTableProducts(); 
+        }
+
+        function renderSubCategories() {
+            const wrapper = document.getElementById('sub-category-wrapper');
+            const container = document.getElementById('sub-category-container');
+            container.innerHTML = '';
+            if (!activeMainFilter) { wrapper.classList.add('hidden'); return; }
+            wrapper.classList.remove('hidden');
+
+            const uniqueSubs = [];
+            allItems.filter(item => item.Main_KU === activeMainFilter).forEach(item => {
+                if(item.Sub_KU && !uniqueSubs.some(s => s.ku === item.Sub_KU)) {
+                    uniqueSubs.push({ ku: item.Sub_KU, ar: item.Sub_AR, en: item.Sub_EN, img: item.Image });
+                }
+            });
+
+            // دوگمەی "هەموو" بۆ ژێر بەشەکان
+            const allBtn = document.createElement('button');
+            allBtn.className = "flex flex-col items-center bg-white border p-2 rounded-2xl min-w-[85px] shadow-sm";
+            if (activeSubFilter === 'all') { allBtn.style.borderColor = '#006666'; allBtn.style.backgroundColor = '#CCFFFF'; }
+            allBtn.innerHTML = `
+                <div class="w-10 h-10 bg-gray-200 rounded-xl mb-1 flex items-center justify-center text-xs font-bold">All</div>
+                <span class="text-[11px] font-bold text-gray-800">${currentLang === 'ku' ? 'هەمی' : 'All'}</span>
+            `;
+            allBtn.onclick = () => filterSub('all');
+            container.appendChild(allBtn);
+
+            uniqueSubs.forEach(sub => {
+                const btn = document.createElement('button');
+                btn.className = "flex flex-col items-center bg-white border p-2 rounded-2xl min-w-[85px] shadow-sm";
+                if (activeSubFilter === sub.ku) { btn.style.borderColor = '#006666'; btn.style.backgroundColor = '#CCFFFF'; }
+                btn.innerHTML = `
+                    <img src="${sub.img || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100'}" class="w-10 h-10 object-cover rounded-xl mb-1">
+                    <span class="text-[11px] font-bold text-gray-800">${currentLang === 'ku' ? sub.ku : sub.en}</span>
+                `;
+                btn.onclick = () => filterSub(sub.ku);
+                container.appendChild(btn);
+            });
+        }
+
+        function filterSub(subKuValue) { 
+            activeSubFilter = subKuValue; 
+            renderSubCategories(); 
+            renderDynamicTableProducts(); 
+        }
+
+        // فەرمانێ سەرەکی یێ پێشاندانا هەمی خوارنان ل سەر مێزێ
+        function renderDynamicTableProducts() {
+            const tableSection = document.getElementById('special-table-section');
+            
+            let filtered = allItems.filter(item => 
+                (item.Main_KU === activeMainFilter) &&
+                (activeSubFilter === 'all' || item.Sub_KU === activeSubFilter)
+            );
+
+            if(filtered.length > 0) {
+                tableSection.classList.remove('hidden');
+                currentTableItems = filtered;
+                activeFoodIndex = 0;
+                orbitRotationAngle = 0;
+                buildCentralFoodTableUI();
+            } else {
+                tableSection.classList.add('hidden');
+            }
+        }
+
+        // دروستکردنی مێزێ بۆ هەر خوارنەکا بێتە هەڵبژاردن
+        function buildCentralFoodTableUI() {
+            if(currentTableItems.length === 0) return;
+            
+            // 1. پێشاندانا وێنەیێ خوارنا مەزن ل ناوەڕاستێ
+            renderCenterFoodOnly();
+
+            // 2. ڕێکخستنا خوارنێن دی یێن بچویک ل دەوروبەر ب شێوازەکێ پاقژ
+            const orbit = document.getElementById('table-orbit');
+            orbit.innerHTML = '';
+            
+            const itemCount = currentTableItems.length;
+            const radius = 165; 
+
+            currentTableItems.forEach((item, index) => {
+                const slot = document.createElement('div');
+                slot.className = "orbit-slot";
+                
+                const currentAngleDegree = index * (360 / itemCount);
+                const angleRad = (currentAngleDegree * Math.PI) / 180;
+                
+                const x = Math.round(radius * Math.cos(angleRad));
+                const y = Math.round(radius * Math.sin(angleRad));
+                
+                slot.style.transform = `translate(${x}px, ${y}px)`;
+                
+                const isCurrent = index === activeFoodIndex;
+                const opacityStyle = isCurrent ? 'opacity-25 scale-90 border-2 border-amber-700/50' : 'opacity-100 scale-100 border-4 border-white shadow-md';
+
+                slot.innerHTML = `
+                    <div class="orbit-card-content" id="orbit-content-${index}">
+                        <img src="${item.Image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=120'}" 
+                             class="w-full h-full object-cover rounded-full ${opacityStyle} transition duration-300"
+                             onclick="selectFoodFromOrbit(${index})">
+                    </div>
+                `;
+                orbit.appendChild(slot);
+            });
+            
+            orbit.style.transform = `rotate(${orbitRotationAngle}deg)`;
+            fixOrbitTextOrientation();
+        }
+
+        // تەنێ وێنەیێ خوارنێ پێشکەش دکەت بێی چ نڤیسین ل سەر مێزێ
+        function renderCenterFoodOnly() {
+            const centerTarget = document.getElementById('center-food-target');
+            const currentFood = currentTableItems[activeFoodIndex];
+            if(!currentFood) return;
+
+            // وێنەیێ سەرەکی یێ خوارنا سەنتەری ب شێوازێ زۆر مەزن و ڕوون
+            centerTarget.innerHTML = `
+                <div class="center-food-image p-1.5 bg-white rounded-full shadow-2xl border-4 border-amber-500/80">
+                    <img src="${currentFood.Image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=450'}" 
+                         class="w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-full">
+                </div>
+            `;
+
+            // نیشاندانا زانیاریان ل دەرڤەی مێزێ (خوارەوە)
+            const name = currentFood[`Item_${currentLang.toUpperCase()}`] || currentFood.Item_KU;
+            const infoPanel = document.getElementById('food-info-panel');
+            infoPanel.innerHTML = `
+                <h4 class="text-lg font-bold text-gray-900">${name}</h4>
+                <p class="text-base font-bold text-amber-700 mt-0.5">${currentFood.Price.toLocaleString()} د.ع</p>
+            `;
+
+            // بەستنەوەی دوگمەی کڕین بە ئایتمی چالاک
+            const buyBtn = document.getElementById('add-to-cart-center-btn');
+            buyBtn.onclick = () => addToCart(currentFood.id);
+        }
+
+        function selectFoodFromOrbit(index) {
+            const itemCount = currentTableItems.length;
+            if(itemCount === 0) return;
+
+            const angleIncrement = 360 / itemCount;
+            activeFoodIndex = index;
+            orbitRotationAngle = - (index * angleIncrement);
+            
+            buildCentralFoodTableUI();
+        }
+
+        function rotateOrbit(direction) {
+            const itemCount = currentTableItems.length;
+            if(itemCount === 0) return;
+
+            activeFoodIndex = (activeFoodIndex + direction + itemCount) % itemCount;
+            
+            const angleIncrement = 360 / itemCount;
+            orbitRotationAngle = - (activeFoodIndex * angleIncrement);
+            
+            buildCentralFoodTableUI();
+        }
+
+        function fixOrbitTextOrientation() {
+            const itemCount = currentTableItems.length;
+            for (let i = 0; i < itemCount; i++) {
+                const content = document.getElementById(`orbit-content-${i}`);
+                if (content) {
+                    const itemAngle = i * (360 / itemCount);
+                    const totalCounterRotation = -(orbitRotationAngle + itemAngle);
+                    content.style.transform = `rotate(${totalCounterRotation}deg)`;
+                }
+            }
+        }
+
+        // سەلکا کڕینێ
+        function addToCart(itemId) {
+            const product = allItems.find(item => item.id === itemId);
+            if (!product) return;
+            const existingItem = cart.find(item => item.id === itemId);
+            if (existingItem) { existingItem.quantity += 1; } else { cart.push({ ...product, quantity: 1 }); }
+            updateCartUI();
+        }
+
+        function changeQuantity(itemId, amount) {
+            const item = cart.find(item => item.id === itemId);
+            if (!item) return;
+            item.quantity += amount;
+            if (item.quantity <= 0) { cart = cart.filter(i => i.id !== itemId); }
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-badge').innerText = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const container = document.getElementById('cart-items-container');
+            container.innerHTML = '';
+            if (cart.length === 0) {
+                container.innerHTML = `<p class="text-center text-gray-400 py-8">سەلک ڤالایە!</p>`;
+                document.getElementById('cart-total-price').innerText = `0 د.ع`; return;
+            }
+            let totalPrice = 0;
+            cart.forEach(item => {
+                totalPrice += (item.Price * item.quantity);
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between bg-gray-50 p-2 rounded-xl border";
+                row.innerHTML = `
+                    <span class="text-xs font-bold text-gray-900">${item.Item_KU}</span>
+                    <div class="flex items-center bg-white border rounded p-0.5">
+                        <button onclick="changeQuantity(${item.id}, -1)" class="px-1.5 text-xs">-</button>
+                        <span class="px-2 text-xs font-bold">${item.quantity}</span>
+                        <button onclick="changeQuantity(${item.id}, 1)" class="px-1.5 text-xs">+</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            document.getElementById('cart-total-price').innerText = `${totalPrice.toLocaleString()} د.ع`;
+        }
+
+        function toggleCartModal() { document.getElementById('cart-modal').classList.toggle('hidden'); }
+        function openCheckoutModal() { if(cart.length === 0) return; toggleCartModal(); document.getElementById('checkout-modal').classList.remove('hidden'); }
+        function closeCheckoutModal() { document.getElementById('checkout-modal').classList.add('hidden'); }
+        function submitOrder(e) { e.preventDefault(); alert("سوپاس! داواکاری هاتە ناردن."); cart = []; updateCartUI(); closeCheckoutModal(); }
+        function toggleLanguage() { currentLang = currentLang === 'ku' ? 'en' : 'ku'; buildMainCategoriesUI(); renderUI(); }
+
+        fetchMenuData();
+    </script>
+</body>
+</html>
